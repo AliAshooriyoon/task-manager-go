@@ -4,6 +4,8 @@ import (
 	"log"
 	"net/http"
 
+	"project/internal/store"
+
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
 )
@@ -14,6 +16,7 @@ type application struct {
 type config struct {
 	addr   string
 	dbAddr string
+	store  store.Storage
 }
 
 func (app *application) mount() *chi.Mux {
