@@ -39,3 +39,6 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 	}
 	app.newResponse(w, http.StatusCreated, Response{Message: "task created!", Data: task})
 }
+
+// TODO: Implement it!
+func (app *application) getTaskHandler(w http.ResponseWriter, r *http.Request) {}
