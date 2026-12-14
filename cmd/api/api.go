@@ -13,6 +13,7 @@ import (
 type application struct {
 	cfg config
 }
+
 type config struct {
 	addr  string
 	store store.Storage
