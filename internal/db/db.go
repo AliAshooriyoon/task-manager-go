@@ -30,11 +30,11 @@ func New(addr string) (*pgxpool.Pool, error) {
 	}
 	pingCtx, cancel := context.WithTimeout(ctx, time.Second*5)
 	if err := pool.Ping(pingCtx); err != nil {
+		defer pool.Close()
 		log.Fatal("no ping in db! ")
 		return nil, err
 	}
 	defer cancel()
-	defer pool.Close()
 	log.Print("db connected")
 	return pool, nil
 }
