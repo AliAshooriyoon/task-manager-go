@@ -3,7 +3,8 @@ package store
 
 import (
 	"context"
-	"database/sql"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Task struct {
@@ -16,7 +17,7 @@ type Task struct {
 }
 
 type TaskDB struct {
-	DB *sql.DB
+	DB *pgxpool.Pool
 }
 
 func (t TaskDB) Create(ctx context.Context, task *Task) error {

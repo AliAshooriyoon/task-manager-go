@@ -1,27 +1,45 @@
+// Package db: database manager
 package db
 
 import (
-	"database/sql"
+	"context"
 	"log"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/lib/pq"
 
 	"project/internal/store"
 )
 
-func New(addr string) (*sql.DB, error) {
-	db, err := sql.Open("postgres", addr)
+// TODO: New Convert Db To Pgxpool
+func New(addr string) (*pgxpool.Pool, error) {
+	ctx := context.Background()
+	config, err := pgxpool.ParseConfig(addr)
 	if err != nil {
 		return nil, err
 	}
-	if err := db.Ping(); err != nil {
+
+	config.MaxConns = 10
+	config.MinConns = 2
+	config.MaxConnLifetime = time.Hour
+	config.MaxConnIdleTime = 30 * time.Minute
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
 		return nil, err
 	}
-	log.Print("db connected! ")
-	return db, nil
+	pingCtx, cancel := context.WithTimeout(ctx, time.Second*5)
+	if err := pool.Ping(pingCtx); err != nil {
+		log.Fatal("no ping in db! ")
+		return nil, err
+	}
+	defer cancel()
+	defer pool.Close()
+	log.Print("db connected")
+	return pool, nil
 }
 
-func NewDB(db *sql.DB) *store.Storage {
+func NewDB(db *pgxpool.Pool) *store.Storage {
 	return &store.Storage{
 		Tasks: store.TaskDB{db},
 	}
