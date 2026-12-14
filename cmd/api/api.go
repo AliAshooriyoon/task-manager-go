@@ -27,8 +27,7 @@ func (app *application) mount() *chi.Mux {
 		r.Get("/home", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("hi")) })
 		r.Route("/task", func(r chi.Router) {
 			r.Post("/", app.createTaskHandler)
-			r.Route("{taskID}", func(r chi.Router) {
-				// TODO: edit it
+			r.Route("/{taskID}", func(r chi.Router) {
 				r.Get("/", app.getTaskHandler)
 			})
 		})

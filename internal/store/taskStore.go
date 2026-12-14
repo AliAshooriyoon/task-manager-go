@@ -38,8 +38,8 @@ func (t TaskDB) Create(ctx context.Context, task *Task) error {
 
 func (t TaskDB) GETBeyID(ctx context.Context, id int) (*Task, error) {
 	var task Task
-	sql := `SELECT * FROM tasks WHERE id=$1`
-	if err := t.Pool.QueryRow(ctx, sql, id).Scan(&task); err != nil {
+	sql := `SELECT title,description,id FROM tasks WHERE id=$1`
+	if err := t.Pool.QueryRow(ctx, sql, id).Scan(&task.Title, &task.Description, &task.ID); err != nil {
 		return nil, err
 	}
 	return &task, nil

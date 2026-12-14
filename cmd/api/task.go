@@ -3,8 +3,11 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"project/internal/store"
+
+	"github.com/go-chi/chi"
 )
 
 type TaskCreate struct {
@@ -41,4 +44,16 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 }
 
 // TODO: Implement it!
-func (app *application) getTaskHandler(w http.ResponseWriter, r *http.Request) {}
+func (app *application) getTaskHandler(w http.ResponseWriter, r *http.Request) {
+	taskID, err := strconv.Atoi(chi.URLParam(r, "taskID"))
+	if err != nil {
+		app.newResponse(w, http.StatusBadRequest, Response{Message: "Could not get task ID", Data: err})
+		return
+	}
+	task, err := app.cfg.store.Tasks.GETBeyID(r.Context(), taskID)
+	if err != nil {
+		app.newResponse(w, http.StatusInternalServerError, Response{Message: "Could not get task", Data: err.Error()})
+		return
+	}
+	app.newResponse(w, http.StatusOK, Response{Message: "sucessfully got task", Data: task})
+}
