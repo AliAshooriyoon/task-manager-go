@@ -8,10 +8,11 @@ import (
 
 type Task struct {
 	ID          int
-	title       string
-	description string
-	priority    int
-	tags        []string
+	Title       string
+	Description string
+	Priority    int
+	Tags        []string
+	UserID      int
 }
 
 type TaskDB struct {

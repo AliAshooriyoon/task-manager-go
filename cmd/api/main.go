@@ -10,18 +10,19 @@ import (
 )
 
 func main() {
-	gotenv.Load("DB_CONN")
+	if err := gotenv.Load(".env"); err != nil {
+		log.Print(err)
+	}
 	dbConn := os.Getenv("DB_CONN")
 	dataBase, err := db.New(dbConn)
 	if err != nil {
-		log.Fatal(err)
+		log.Print(err)
 		return
 	}
 	app := application{
 		cfg: config{
-			addr:   ":1223",
-			dbAddr: "",
-			store:  *db.NewDB(dataBase),
+			addr:  ":1223",
+			store: *db.NewDB(dataBase),
 		},
 	}
 

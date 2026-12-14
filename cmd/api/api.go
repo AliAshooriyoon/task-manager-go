@@ -14,9 +14,8 @@ type application struct {
 	cfg config
 }
 type config struct {
-	addr   string
-	dbAddr string
-	store  store.Storage
+	addr  string
+	store store.Storage
 }
 
 func (app *application) mount() *chi.Mux {
@@ -25,6 +24,9 @@ func (app *application) mount() *chi.Mux {
 	route.Use(middleware.Recoverer)
 	route.Route("/v1", func(r chi.Router) {
 		r.Get("/home", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("hi")) })
+		r.Route("/task", func(r chi.Router) {
+			r.Post("/", app.createTaskHandler)
+		})
 	})
 	return route
 }
