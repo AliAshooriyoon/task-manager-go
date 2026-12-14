@@ -23,7 +23,7 @@ type Response struct {
 func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request) {
 	var taskPayload TaskCreate
 	if err := json.NewDecoder(r.Body).Decode(&taskPayload); err != nil {
-		json.NewEncoder(w).Encode(Response{Message: "could not read task"})
+		app.newResponse(w, http.StatusBadRequest, Response{Message: "could not read task"})
 
 		return
 	}
@@ -34,8 +34,8 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 		UserID: 1,
 	}
 	if err := app.cfg.store.Tasks.Create(r.Context(), &task); err != nil {
-		json.NewEncoder(w).Encode(Response{Message: "could not create task"})
+		app.newResponse(w, http.StatusInternalServerError, Response{Message: "could not create task"})
 		return
 	}
-	json.NewEncoder(w).Encode(Response{Message: "task created!", Data: task})
+	app.newResponse(w, http.StatusCreated, Response{Message: "task created!", Data: task})
 }
