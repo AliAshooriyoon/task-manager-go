@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -12,8 +13,8 @@ import (
 
 type TaskCreate struct {
 	ID          int      `json:"id"`
-	Title       string   `json:"title"`
-	Description string   `json:"description"`
+	Title       string   `json:"title" validate:"required,max=100"`
+	Description string   `json:"description" validate:"max=1000"`
 	Priority    int      `json:"priority"`
 	Tags        []string `json:"tags"`
 }
@@ -27,7 +28,10 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 	var taskPayload TaskCreate
 	if err := json.NewDecoder(r.Body).Decode(&taskPayload); err != nil {
 		app.newResponse(w, http.StatusBadRequest, Response{Message: "could not read task"})
-
+		return
+	}
+	if err := Validate.Struct(taskPayload); err != nil {
+		app.internalServerError(w, r, fmt.Errorf("%s", "invalid task input"))
 		return
 	}
 	task := store.Task{
@@ -37,7 +41,7 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 		UserID: 1,
 	}
 	if err := app.cfg.store.Tasks.Create(r.Context(), &task); err != nil {
-		app.newResponse(w, http.StatusInternalServerError, Response{Message: "could not create task"})
+		app.internalServerError(w, r, err)
 		return
 	}
 	app.newResponse(w, http.StatusCreated, Response{Message: "task created!", Data: task})
