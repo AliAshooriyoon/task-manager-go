@@ -44,3 +44,14 @@ func (t TaskDB) GETBeyID(ctx context.Context, id int) (*Task, error) {
 	}
 	return &task, nil
 }
+
+func (t TaskDB) Update(ctx context.Context, task *Task) (*Task, error) {
+	sql := `UPDATE tasks 
+		SET title=$1, description=$2, priority=$3
+	WHERE id=$4`
+	_, err := t.Pool.Exec(ctx, sql, task.Title, task.Description, task.Priority, task.ID)
+	if err != nil {
+		return nil, err
+	}
+	return nil, nil
+}

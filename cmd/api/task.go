@@ -47,7 +47,6 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 	app.newResponse(w, http.StatusCreated, Response{Message: "task created!", Data: task})
 }
 
-// TODO: Implement it!
 func (app *application) getTaskHandler(w http.ResponseWriter, r *http.Request) {
 	taskID, err := strconv.Atoi(chi.URLParam(r, "taskID"))
 	if err != nil {
@@ -60,4 +59,51 @@ func (app *application) getTaskHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	app.newResponse(w, http.StatusOK, Response{Message: "sucessfully got task", Data: task})
+}
+
+func (app *application) updateTaskHandler(w http.ResponseWriter, r *http.Request) {
+	taskID, err := strconv.Atoi(chi.URLParam(r, "taskID"))
+	if err != nil {
+		app.newResponse(w, http.StatusBadRequest, Response{Message: "Could not get task ID", Data: err})
+		return
+	}
+	oldTask, err := app.cfg.store.Tasks.GETBeyID(r.Context(), taskID)
+	if err != nil {
+		app.newResponse(w, http.StatusInternalServerError, Response{Message: "Could not get task", Data: err.Error()})
+		return
+	}
+	var taskPayload TaskCreate
+	if err := json.NewDecoder(r.Body).Decode(&taskPayload); err != nil {
+		app.newResponse(w, http.StatusBadRequest, Response{Message: "could not read task"})
+		return
+	}
+	if err := Validate.Struct(taskPayload); err != nil {
+		app.internalServerError(w, r, fmt.Errorf("%s", "invalid task input"))
+		return
+	}
+	var task store.Task
+	if taskPayload.Title != "" {
+		task.Title = taskPayload.Title
+	} else {
+		task.Title = oldTask.Title
+	}
+	if taskPayload.Description != "" {
+		task.Description = taskPayload.Description
+	} else {
+		task.Description = oldTask.Description
+	}
+	if taskPayload.Priority != 0 {
+		task.Priority = taskPayload.Priority
+	} else {
+		task.Priority = oldTask.Priority
+	}
+	updatedTask, err := app.cfg.store.Tasks.Update(r.Context(), &task)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	if err := app.newResponse(w, http.StatusCreated, Response{Message: "task updated", Data: updatedTask}); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
 }
