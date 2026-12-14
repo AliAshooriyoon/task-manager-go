@@ -3,6 +3,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -14,6 +15,9 @@ type Task struct {
 	Priority    int
 	Tags        []string
 	UserID      int
+	Date        time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type TaskDB struct {
