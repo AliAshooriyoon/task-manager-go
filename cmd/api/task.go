@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"strconv"
 
@@ -122,7 +121,6 @@ func (app *application) getAllTasks(w http.ResponseWriter, r *http.Request) {
 		app.internalServerError(w, r, err)
 		return
 	}
-	log.Print(paging.Limit)
 	if err := Validate.Struct(paging); err != nil {
 		app.internalServerError(w, r, err)
 		return

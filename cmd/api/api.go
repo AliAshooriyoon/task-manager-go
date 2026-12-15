@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 
 	"project/internal/store"
@@ -11,6 +10,7 @@ import (
 	"github.com/go-chi/chi/middleware"
 	httpSwagger "github.com/swaggo/http-swagger"
 	"github.com/swaggo/swag/example/basic/docs"
+	"go.uber.org/zap"
 )
 
 type application struct {
@@ -22,6 +22,7 @@ type config struct {
 	store   store.Storage
 	webAddr string
 	apiURL  string
+	logger  *zap.SugaredLogger
 }
 
 func (app *application) mount() *chi.Mux {
@@ -57,7 +58,8 @@ func (app *application) run(mux *chi.Mux) {
 		Addr:    app.cfg.addr,
 		Handler: mux,
 	}
+	app.cfg.logger.Infow("server started sucessfully in ", "addr", app.cfg.addr)
 	if err := srv.ListenAndServe(); err != nil {
-		log.Fatal(err)
+		app.cfg.logger.Fatal(err)
 	}
 }

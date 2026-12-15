@@ -1,12 +1,12 @@
 package main
 
 import (
-	"log"
 	"os"
 
 	"project/internal/db"
 
 	"github.com/subosito/gotenv"
+	"go.uber.org/zap"
 )
 
 const version = "0.0.1"
@@ -30,14 +30,14 @@ const version = "0.0.1"
 // @name						Authorization
 // @description
 func main() {
-	if err := gotenv.Load(".env"); err != nil {
-		log.Print(err)
-	}
+	logger := zap.Must(zap.NewProduction()).Sugar()
+	defer logger.Sync()
+	gotenv.Load(".env")
 	dbConn := os.Getenv("DB_CONN")
 	apiURL := os.Getenv("APIURL")
 	dataBase, err := db.New(dbConn)
 	if err != nil {
-		log.Print(err)
+		logger.Fatal(err)
 		return
 	}
 	app := application{
@@ -46,6 +46,7 @@ func main() {
 			webAddr: "http://localhost:1223",
 			store:   *db.NewDB(dataBase),
 			apiURL:  apiURL,
+			logger:  logger,
 		},
 	}
 
