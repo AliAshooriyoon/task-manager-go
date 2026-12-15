@@ -10,15 +10,15 @@ import (
 )
 
 type Task struct {
-	ID          int
-	Title       string
-	Description string
-	Priority    int
-	Tags        []string
-	UserID      int
-	Date        time.Time
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID          int       `json:"id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Priority    int       `json:"priority"`
+	Tags        []string  `json:"tags"`
+	UserID      int       `json:"user_id"`
+	Date        time.Time `json:"date"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type TaskDB struct {
@@ -38,20 +38,34 @@ func (t TaskDB) Create(ctx context.Context, task *Task) error {
 
 func (t TaskDB) GETBeyID(ctx context.Context, id int) (*Task, error) {
 	var task Task
-	sql := `SELECT title,description,id FROM tasks WHERE id=$1`
-	if err := t.Pool.QueryRow(ctx, sql, id).Scan(&task.Title, &task.Description, &task.ID); err != nil {
+	sql := `SELECT title,description,priority,id FROM tasks WHERE id=$1`
+	if err := t.Pool.QueryRow(ctx, sql, id).Scan(&task.Title, &task.Description, &task.Priority, &task.ID); err != nil {
 		return nil, err
 	}
 	return &task, nil
 }
 
 func (t TaskDB) Update(ctx context.Context, task *Task) (*Task, error) {
+	var updatedTask Task
 	sql := `UPDATE tasks 
-		SET title=$1, description=$2, priority=$3
-	WHERE id=$4`
-	_, err := t.Pool.Exec(ctx, sql, task.Title, task.Description, task.Priority, task.ID)
+		SET title=$1,
+		description=$2,
+		priority=$3,
+		updated_at=$4
+		WHERE id=$5 
+		RETURNING 
+	  id,
+		title,
+	 	description,
+		priority,
+		tags,
+		date,
+		updated_at`
+	err := t.Pool.QueryRow(ctx, sql, task.Title, task.Description, task.Priority, time.Now(),
+		task.ID).Scan(&updatedTask.ID, &updatedTask.Title, &updatedTask.Description, &updatedTask.Priority,
+		&updatedTask.Tags, &updatedTask.Date, &updatedTask.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
-	return nil, nil
+	return &updatedTask, nil
 }

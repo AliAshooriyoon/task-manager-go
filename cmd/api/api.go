@@ -29,6 +29,7 @@ func (app *application) mount() *chi.Mux {
 			r.Post("/", app.createTaskHandler)
 			r.Route("/{taskID}", func(r chi.Router) {
 				r.Get("/", app.getTaskHandler)
+				r.Patch("/", app.updateTaskHandler)
 			})
 		})
 	})

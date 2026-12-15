@@ -81,7 +81,8 @@ func (app *application) updateTaskHandler(w http.ResponseWriter, r *http.Request
 		app.internalServerError(w, r, fmt.Errorf("%s", "invalid task input"))
 		return
 	}
-	var task store.Task
+	// TODO: update it
+	task := store.Task{ID: taskID, UserID: 1}
 	if taskPayload.Title != "" {
 		task.Title = taskPayload.Title
 	} else {
