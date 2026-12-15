@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -111,7 +112,14 @@ func (app *application) updateTaskHandler(w http.ResponseWriter, r *http.Request
 
 func (app *application) getAllTasks(w http.ResponseWriter, r *http.Request) {
 	userID := int64(1)
-	tasks, err := app.cfg.store.Tasks.GETAllTasks(r.Context(), userID)
+	var pagingPayload store.PaginnationStruct
+	paging, err := pagingPayload.CheckQuery(r)
+	log.Print(paging.Limit)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	tasks, err := app.cfg.store.Tasks.GETAllTasks(r.Context(), userID, paging)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return

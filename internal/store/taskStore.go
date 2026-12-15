@@ -70,10 +70,22 @@ func (t TaskDB) Update(ctx context.Context, task *Task) (*Task, error) {
 	return &updatedTask, nil
 }
 
-func (t TaskDB) GETAllTasks(ctx context.Context, userID int64) (*[]Task, error) {
+func (t TaskDB) GETAllTasks(ctx context.Context, userID int64, pagin *PaginnationStruct) (*[]Task, error) {
 	var tasks []Task
-	sql := `SELECT title,description,priority,tags,date,created_at,updated_at FROM tasks WHERE user_id=$1`
-	rows, err := t.Pool.Query(ctx, sql, userID)
+	sql := `SELECT title,
+	description,
+	priority,
+	tags,
+	date,
+	created_at,
+	updated_at 
+	FROM tasks
+	WHERE user_id=$1
+	ORDER BY created_at ` + pagin.Sort + `
+	OFFSET $2
+	LIMIT $3
+	`
+	rows, err := t.Pool.Query(ctx, sql, userID, pagin.Offset, pagin.Limit)
 	if err != nil {
 		log.Print(err)
 		return nil, err
