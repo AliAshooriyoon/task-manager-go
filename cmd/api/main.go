@@ -9,11 +9,32 @@ import (
 	"github.com/subosito/gotenv"
 )
 
+const version = "0.0.1"
+
+//	@title			Tasks Manager
+//	@version		1.0
+//	@description	This is a task manager
+//	@termsOfService	http://swagger.io/terms/
+
+//	@contact.name	API Support
+//	@contact.url	http://www.swagger.io/support
+//	@contact.email	support@swagger.io
+
+//	@license.name	Apache 2.0
+//	@license.url	http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @BasePath					/v1
+//
+// @securityDefinitions.apikey	ApiKeyAuth
+// @in							header
+// @name						Authorization
+// @description
 func main() {
 	if err := gotenv.Load(".env"); err != nil {
 		log.Print(err)
 	}
 	dbConn := os.Getenv("DB_CONN")
+	apiURL := os.Getenv("APIURL")
 	dataBase, err := db.New(dbConn)
 	if err != nil {
 		log.Print(err)
@@ -21,8 +42,10 @@ func main() {
 	}
 	app := application{
 		cfg: config{
-			addr:  ":1223",
-			store: *db.NewDB(dataBase),
+			addr:    ":1223",
+			webAddr: "http://localhost:1223",
+			store:   *db.NewDB(dataBase),
+			apiURL:  apiURL,
 		},
 	}
 

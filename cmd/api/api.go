@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 
@@ -8,6 +9,8 @@ import (
 
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
+	httpSwagger "github.com/swaggo/http-swagger"
+	"github.com/swaggo/swag/example/basic/docs"
 )
 
 type application struct {
@@ -15,8 +18,10 @@ type application struct {
 }
 
 type config struct {
-	addr  string
-	store store.Storage
+	addr    string
+	store   store.Storage
+	webAddr string
+	apiURL  string
 }
 
 func (app *application) mount() *chi.Mux {
@@ -24,6 +29,10 @@ func (app *application) mount() *chi.Mux {
 	route.Use(middleware.Logger)
 	route.Use(middleware.Recoverer)
 	route.Route("/v1", func(r chi.Router) {
+		r.Get("/swagger/*", httpSwagger.Handler(
+			httpSwagger.URL(fmt.Sprintf("%s/swagger/doc.json", app.cfg.webAddr)),
+		))
+
 		r.Get("/home", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("hi")) })
 		r.Route("/task", func(r chi.Router) {
 			r.Post("/", app.createTaskHandler)
@@ -41,6 +50,9 @@ func (app *application) mount() *chi.Mux {
 }
 
 func (app *application) run(mux *chi.Mux) {
+	docs.SwaggerInfo.Version = version
+	docs.SwaggerInfo.Host = app.cfg.apiURL
+	docs.SwaggerInfo.BasePath = "/v1"
 	srv := &http.Server{
 		Addr:    app.cfg.addr,
 		Handler: mux,
