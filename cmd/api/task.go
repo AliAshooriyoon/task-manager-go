@@ -112,10 +112,18 @@ func (app *application) updateTaskHandler(w http.ResponseWriter, r *http.Request
 
 func (app *application) getAllTasks(w http.ResponseWriter, r *http.Request) {
 	userID := int64(1)
-	var pagingPayload store.PaginnationStruct
+	pagingPayload := store.PaginnationStruct{
+		Limit:  20,
+		Offset: 0,
+		Sort:   "desc",
+	}
 	paging, err := pagingPayload.CheckQuery(r)
-	log.Print(paging.Limit)
 	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	log.Print(paging.Limit)
+	if err := Validate.Struct(paging); err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}
