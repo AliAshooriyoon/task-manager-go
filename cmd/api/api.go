@@ -32,6 +32,9 @@ func (app *application) mount() *chi.Mux {
 				r.Patch("/", app.updateTaskHandler)
 			})
 		})
+		r.Route("/user", func(r chi.Router) {
+			r.Post("/", app.createUserHandler)
+		})
 	})
 	return route
 }
