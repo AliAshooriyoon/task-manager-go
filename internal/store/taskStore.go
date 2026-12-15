@@ -69,3 +69,30 @@ func (t TaskDB) Update(ctx context.Context, task *Task) (*Task, error) {
 	}
 	return &updatedTask, nil
 }
+
+func (t TaskDB) GETAllTasks(ctx context.Context, userID int64) (*[]Task, error) {
+	var tasks []Task
+	sql := `SELECT title,description,priority,tags,date,created_at,updated_at FROM tasks WHERE user_id=$1`
+	rows, err := t.Pool.Query(ctx, sql, userID)
+	if err != nil {
+		log.Print(err)
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		currentTask := Task{}
+		if err := rows.Scan(
+			&currentTask.Title,
+			&currentTask.Description,
+			&currentTask.Priority,
+			&currentTask.Tags,
+			&currentTask.Date,
+			&currentTask.CreatedAt,
+			&currentTask.UpdatedAt); err != nil {
+			log.Print(err)
+			return nil, err
+		}
+		tasks = append(tasks, currentTask)
+	}
+	return &tasks, nil
+}

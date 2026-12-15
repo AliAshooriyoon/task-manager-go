@@ -108,3 +108,16 @@ func (app *application) updateTaskHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 }
+
+func (app *application) getAllTasks(w http.ResponseWriter, r *http.Request) {
+	userID := int64(1)
+	tasks, err := app.cfg.store.Tasks.GETAllTasks(r.Context(), userID)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	app.newResponse(w, http.StatusOK, map[string]any{
+		"message": "got all of tasks!",
+		"tasks":   tasks,
+	})
+}

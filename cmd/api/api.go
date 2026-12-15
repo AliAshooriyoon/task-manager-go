@@ -31,6 +31,7 @@ func (app *application) mount() *chi.Mux {
 				r.Get("/", app.getTaskHandler)
 				r.Patch("/", app.updateTaskHandler)
 			})
+			r.Get("/browse", app.getAllTasks)
 		})
 		r.Route("/user", func(r chi.Router) {
 			r.Post("/", app.createUserHandler)
