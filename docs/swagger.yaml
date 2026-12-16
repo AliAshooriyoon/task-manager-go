@@ -1,4 +1,61 @@
 basePath: /v1
+definitions:
+  main.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  main.Response:
+    properties:
+      data: {}
+      message:
+        type: string
+    type: object
+  main.TaskCreate:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      id:
+        type: integer
+      priority:
+        type: integer
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        maxLength: 100
+        type: string
+    required:
+    - title
+    type: object
+  main.UserCreatePayload:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+      password:
+        maxLength: 72
+        minLength: 3
+        type: string
+      username:
+        maxLength: 50
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  main.UserPayload:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    type: object
 info:
   contact:
     email: support@swagger.io
@@ -11,7 +68,195 @@ info:
   termsOfService: http://swagger.io/terms/
   title: Tasks Manager
   version: "1.0"
-paths: {}
+paths:
+  /authentication/user:
+    post:
+      consumes:
+      - application/json
+      description: Creates a user and invitation token, then returns a confirmation
+        message.
+      parameters:
+      - description: User credentials
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.UserCreatePayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Register a user
+      tags:
+      - authentication
+  /task/:
+    post:
+      consumes:
+      - application/json
+      description: Creates a task for the current placeholder user (ID 1).
+      parameters:
+      - description: Task fields
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.TaskCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Create a task
+      tags:
+      - tasks
+  /task/{taskID}/:
+    get:
+      parameters:
+      - description: Task ID
+        in: path
+        name: taskID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.Response'
+      summary: Get a task
+      tags:
+      - tasks
+    patch:
+      consumes:
+      - application/json
+      description: Applies non-empty title and description values and a non-zero priority.
+        Tags are accepted but currently ignored.
+      parameters:
+      - description: Task ID
+        in: path
+        name: taskID
+        required: true
+        type: integer
+      - description: Task fields
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.TaskCreate'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.Response'
+      summary: Update a task
+      tags:
+      - tasks
+  /task/browse:
+    get:
+      description: Lists tasks for the current placeholder user (ID 1), ordered by
+        creation time.
+      parameters:
+      - description: Page size (5-20; default 20)
+        in: query
+        name: limit
+        type: integer
+      - description: Number of tasks to skip (default 0)
+        in: query
+        name: offset
+        type: integer
+      - description: Sort direction
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Browse tasks
+      tags:
+      - tasks
+  /user/:
+    post:
+      consumes:
+      - application/json
+      description: Creates a user using the legacy handler, which expects a password
+        string but does not hash it.
+      parameters:
+      - description: User fields
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.UserPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.ErrorResponse'
+      summary: Create a user (legacy)
+      tags:
+      - users
 securityDefinitions:
   ApiKeyAuth:
     in: header
