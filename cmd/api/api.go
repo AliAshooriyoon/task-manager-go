@@ -63,6 +63,9 @@ func (app *application) mount() *chi.Mux {
 		r.Route("/authentication", func(r chi.Router) {
 			r.Post("/user", app.registerUser)
 		})
+		r.Route("/users", func(r chi.Router) {
+			r.Put("/activate/{token}", app.activateUserHandler)
+		})
 	})
 	return route
 }
