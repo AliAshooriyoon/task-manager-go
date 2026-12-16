@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,7 @@ type User struct {
 	Email     string    `json:"email"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	IsActive  bool      `json:"is_active"`
 }
 
 type password struct {
@@ -70,4 +72,46 @@ func (u *UserDB) createUserInvitation(ctx context.Context, tx pgx.Tx, token []by
 	}
 
 	return nil
+}
+
+func (u UserDB) Active(ctx context.Context, token string) error {
+	// Nutzer finden
+	return withTx(u.Pool, ctx, func(tx pgx.Tx) error {
+		user, err := u.getUserFromInvitation(ctx, tx, token)
+		if err != nil {
+			return err
+		}
+		// Nutzer  aktualisieren
+		user.IsActive = true
+		if err := u.updateUser(ctx, tx, user); err != nil {
+			return err
+		}
+		// Invitation sauber machen
+		return nil
+	})
+}
+
+func (u *UserDB) getUserFromInvitation(ctx context.Context, tx pgx.Tx, token string) (*User, error) {
+	var user User
+	sql := `SELECT u.id, u.email, u.username, u.created_at, u.is_active
+FROM users AS u
+JOIN user_invitations AS ui ON u.id = ui.user_id
+WHERE ui.token = $1 AND ui.expiry > $2`
+	hash := sha256.Sum256([]byte(token))
+	if err := tx.QueryRow(ctx, sql, hash[:], time.Now()).Scan(
+		&user.ID,
+		&user.Email,
+		&user.UserName,
+		&user.CreatedAt,
+		&user.IsActive,
+	); err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (u *UserDB) updateUser(ctx context.Context, tx pgx.Tx, user *User) error {
+	sql := `UPDATE users SET username = $1,email=$2, is_active=$3 WHERE id=$4`
+	_, err := tx.Exec(ctx, sql, user.UserName, user.Email, user.IsActive, user.ID)
+	return err
 }

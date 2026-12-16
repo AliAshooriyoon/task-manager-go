@@ -23,6 +23,7 @@ type taskInterface interface {
 type userInterface interface {
 	Create(context.Context, pgx.Tx, *User) error
 	CreateAndInvite(ctx context.Context, user *User, token []byte, invitationExp time.Duration) error
+	Active(ctx context.Context, token string) error
 }
 
 func withTx(pool *pgxpool.Pool, ctx context.Context, fn func(tx pgx.Tx) error) error {
