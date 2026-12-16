@@ -1,6 +1,12 @@
 package store
 
-import "context"
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
 
 type Storage struct {
 	Tasks taskInterface
@@ -15,5 +21,18 @@ type taskInterface interface {
 }
 
 type userInterface interface {
-	Create(context.Context, *User) error
+	Create(context.Context, pgx.Tx, *User) error
+	CreateAndInvite(ctx context.Context, user *User, token []byte, invitationExp time.Duration) error
+}
+
+func withTx(pool *pgxpool.Pool, ctx context.Context, fn func(tx pgx.Tx) error) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		tx.Rollback(ctx)
+		return err
+	}
+	return tx.Commit(ctx)
 }

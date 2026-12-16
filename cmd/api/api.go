@@ -1,15 +1,15 @@
 package main
 
 import (
-	"fmt"
 	"net/http"
+	"time"
 
+	"project/docs"
 	"project/internal/store"
 
 	"github.com/go-chi/chi"
 	"github.com/go-chi/chi/middleware"
 	httpSwagger "github.com/swaggo/http-swagger"
-	"github.com/swaggo/swag/example/basic/docs"
 	"go.uber.org/zap"
 )
 
@@ -23,15 +23,29 @@ type config struct {
 	webAddr string
 	apiURL  string
 	logger  *zap.SugaredLogger
+	mail    mailConfig
+}
+type mailConfig struct {
+	exp time.Duration
 }
 
 func (app *application) mount() *chi.Mux {
 	route := chi.NewRouter()
 	route.Use(middleware.Logger)
 	route.Use(middleware.Recoverer)
+
+	specHandler := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(docs.SwaggerInfo.ReadDoc()))
+	}
+	route.Get("/swagger/doc.json", specHandler)
+	route.Get("/v1/swagger/doc.json", specHandler)
+	route.Get("/swagger/*", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
 	route.Route("/v1", func(r chi.Router) {
 		r.Get("/swagger/*", httpSwagger.Handler(
-			httpSwagger.URL(fmt.Sprintf("%s/swagger/doc.json", app.cfg.webAddr)),
+			httpSwagger.URL("/swagger/doc.json"),
 		))
 
 		r.Get("/home", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("hi")) })
@@ -45,6 +59,9 @@ func (app *application) mount() *chi.Mux {
 		})
 		r.Route("/user", func(r chi.Router) {
 			r.Post("/", app.createUserHandler)
+		})
+		r.Route("/authentication", func(r chi.Router) {
+			r.Post("/user", app.registerUser)
 		})
 	})
 	return route

@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"time"
 
 	"project/internal/db"
 
@@ -47,6 +48,9 @@ func main() {
 			store:   *db.NewDB(dataBase),
 			apiURL:  apiURL,
 			logger:  logger,
+			mail: mailConfig{
+				exp: time.Hour * 24,
+			},
 		},
 	}
 
