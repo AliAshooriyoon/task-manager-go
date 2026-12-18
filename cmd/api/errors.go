@@ -25,3 +25,19 @@ func (app *application) badRequestError(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 }
+
+func (app *application) notFoundError(w http.ResponseWriter, r *http.Request, err error) {
+	app.cfg.logger.Errorw("not found error", "method", r.Method, "url", r.URL, "error", err)
+	if err := app.newResponse(w, http.StatusNotFound, map[string]any{"error": "not found!"}); err != nil {
+		log.Print(err)
+		return
+	}
+}
+
+func (app *application) unauthorizedError(w http.ResponseWriter, r *http.Request, err error) {
+	app.cfg.logger.Errorw("unauthorizedError error", "method", r.Method, "url", r.URL, "error", err)
+	if err := app.newResponse(w, http.StatusUnauthorized, map[string]any{"error": "unauthorizedError!"}); err != nil {
+		log.Print(err)
+		return
+	}
+}
