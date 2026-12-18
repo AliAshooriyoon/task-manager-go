@@ -40,6 +40,8 @@ func main() {
 	apiKey := os.Getenv("API_EMAIL")
 	fromEmail := os.Getenv("FROM_EMAIL")
 	frontEndURL := os.Getenv("FRONTEND_URL")
+	basicUser := os.Getenv("BASIC_AUTH_USER")
+	basicPass := os.Getenv("BASIC_AUTH_PASS")
 	dataBase, err := db.New(dbConn)
 	if err != nil {
 		logger.Fatal(err)
@@ -60,6 +62,12 @@ func main() {
 				sendGrid: sendGridCfg{
 					apiKey:    apiKey,
 					fromEmail: fromEmail,
+				},
+			},
+			auth: authCfg{
+				basic: basicCfg{
+					username: basicUser,
+					password: basicPass,
 				},
 			},
 		},
