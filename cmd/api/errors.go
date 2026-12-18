@@ -35,8 +35,17 @@ func (app *application) notFoundError(w http.ResponseWriter, r *http.Request, er
 }
 
 func (app *application) unauthorizedError(w http.ResponseWriter, r *http.Request, err error) {
-	app.cfg.logger.Errorw("unauthorizedError error", "method", r.Method, "url", r.URL, "error", err)
-	if err := app.newResponse(w, http.StatusUnauthorized, map[string]any{"error": "unauthorizedError!"}); err != nil {
+	app.cfg.logger.Errorw("unauthorized error", "method", r.Method, "url", r.URL, "error", err)
+	if err := app.newResponse(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized error!"}); err != nil {
+		log.Print(err)
+		return
+	}
+}
+
+func (app *application) unauthorizedBasicError(w http.ResponseWriter, r *http.Request, err error) {
+	app.cfg.logger.Errorw("unauthorized basic error", "method", r.Method, "url", r.URL, "error", err)
+	w.Header().Set("WWW-Authenticate", `Basic realm="restricted",charset="UTF-8"`)
+	if err := app.newResponse(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized basic error!"}); err != nil {
 		log.Print(err)
 		return
 	}
