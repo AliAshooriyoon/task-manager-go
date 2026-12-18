@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"project/internal/db"
+	"project/internal/mailer"
 
 	"github.com/subosito/gotenv"
 	"go.uber.org/zap"
@@ -36,23 +37,35 @@ func main() {
 	gotenv.Load(".env")
 	dbConn := os.Getenv("DB_CONN")
 	apiURL := os.Getenv("APIURL")
+	apiKey := os.Getenv("API_EMAIL")
+	fromEmail := os.Getenv("FROM_EMAIL")
+	frontEndURL := os.Getenv("FRONTEND_URL")
 	dataBase, err := db.New(dbConn)
 	if err != nil {
 		logger.Fatal(err)
 		return
 	}
+
 	app := application{
 		cfg: config{
-			addr:    ":1223",
-			webAddr: "http://localhost:1223",
-			store:   *db.NewDB(dataBase),
-			apiURL:  apiURL,
-			logger:  logger,
+			addr:        ":1223",
+			env:         "production",
+			frontEndURL: frontEndURL,
+			webAddr:     "http://localhost:1223",
+			store:       *db.NewDB(dataBase),
+			apiURL:      apiURL,
+			logger:      logger,
 			mail: mailConfig{
 				exp: time.Hour * 24,
+				sendGrid: sendGridCfg{
+					apiKey:    apiKey,
+					fromEmail: fromEmail,
+				},
 			},
 		},
 	}
+	mailer := mailer.NewSendGrid(app.cfg.mail.sendGrid.apiKey, app.cfg.mail.sendGrid.fromEmail)
 
+	app.cfg.mailer = mailer
 	app.run(app.mount())
 }

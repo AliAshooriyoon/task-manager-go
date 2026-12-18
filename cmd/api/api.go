@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"project/docs"
+	"project/internal/mailer"
 	"project/internal/store"
 
 	"github.com/go-chi/chi"
@@ -18,15 +19,23 @@ type application struct {
 }
 
 type config struct {
-	addr    string
-	store   store.Storage
-	webAddr string
-	apiURL  string
-	logger  *zap.SugaredLogger
-	mail    mailConfig
+	addr        string
+	env         string
+	store       store.Storage
+	webAddr     string
+	apiURL      string
+	logger      *zap.SugaredLogger
+	mail        mailConfig
+	mailer      mailer.Client
+	frontEndURL string
 }
 type mailConfig struct {
-	exp time.Duration
+	exp      time.Duration
+	sendGrid sendGridCfg
+}
+type sendGridCfg struct {
+	apiKey    string
+	fromEmail string
 }
 
 func (app *application) mount() *chi.Mux {

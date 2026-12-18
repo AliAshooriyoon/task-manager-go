@@ -91,6 +91,36 @@ func (u UserDB) Active(ctx context.Context, token string) error {
 	})
 }
 
+func (u *UserDB) Delete(ctx context.Context, userID int) error {
+	return withTx(u.Pool, ctx, func(tx pgx.Tx) error {
+		if err := u.delete(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err := u.deleteUserInvitation(ctx, tx, userID); err != nil {
+			return err
+		}
+		return nil
+	})
+}
+
+func (u *UserDB) deleteUserInvitation(ctx context.Context, tx pgx.Tx, userID int) error {
+	sql := `DELETE FROM user_invitations WHERE user_id=$1`
+	_, err := tx.Exec(ctx, sql, userID)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (u *UserDB) delete(ctx context.Context, tx pgx.Tx, userID int) error {
+	sql := `DELETE FORM users WHERE id=$1`
+	_, err := tx.Exec(ctx, sql, userID)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (u *UserDB) getUserFromInvitation(ctx context.Context, tx pgx.Tx, token string) (*User, error) {
 	var user User
 	sql := `SELECT u.id, u.email, u.username, u.created_at, u.is_active

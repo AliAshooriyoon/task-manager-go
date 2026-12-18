@@ -3,8 +3,10 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
+	"project/internal/mailer"
 	"project/internal/store"
 
 	"github.com/google/uuid"
@@ -57,6 +59,23 @@ func (app *application) registerUser(w http.ResponseWriter, r *http.Request) {
 	tokenHash := hash[:]
 	err := app.cfg.store.Users.CreateAndInvite(r.Context(), &user, tokenHash, app.cfg.mail.exp)
 	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	activationURL := fmt.Sprintf("%s/confirm/%s", app.cfg.frontEndURL, plainToken)
+	vars := struct {
+		Username      string
+		ActivationURL string
+	}{
+		Username:      user.UserName,
+		ActivationURL: activationURL,
+	}
+	if err := app.cfg.mailer.Send(mailer.UserWelcomeTemplate, user.UserName, user.Email, vars, app.cfg.env == "production"); err != nil {
+		app.cfg.logger.Errorw("error sending welcome email", "error", err)
+		if err := app.cfg.store.Users.Delete(r.Context(), int(user.ID)); err != nil {
+			app.internalServerError(w, r, err)
+			return
+		}
 		app.internalServerError(w, r, err)
 		return
 	}
