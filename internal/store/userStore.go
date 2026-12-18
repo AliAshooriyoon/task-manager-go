@@ -91,7 +91,7 @@ func (u UserDB) Active(ctx context.Context, token string) error {
 	})
 }
 
-func (u *UserDB) Delete(ctx context.Context, userID int) error {
+func (u UserDB) Delete(ctx context.Context, userID int) error {
 	return withTx(u.Pool, ctx, func(tx pgx.Tx) error {
 		if err := u.delete(ctx, tx, userID); err != nil {
 			return err
