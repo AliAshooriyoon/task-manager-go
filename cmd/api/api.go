@@ -28,6 +28,14 @@ type config struct {
 	mail        mailConfig
 	mailer      mailer.Client
 	frontEndURL string
+	auth        authCfg
+}
+type authCfg struct {
+	basic basicCfg
+}
+type basicCfg struct {
+	username string
+	password string
 }
 type mailConfig struct {
 	exp      time.Duration
@@ -56,7 +64,7 @@ func (app *application) mount() *chi.Mux {
 		r.Get("/swagger/*", httpSwagger.Handler(
 			httpSwagger.URL("/swagger/doc.json"),
 		))
-
+		r.With(app.basichAuth()).Get("/health", app.healthCheckHandler)
 		r.Get("/home", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("hi")) })
 		r.Route("/task", func(r chi.Router) {
 			r.Post("/", app.createTaskHandler)
