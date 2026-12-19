@@ -7,6 +7,10 @@ import (
 	"github.com/go-chi/chi"
 )
 
+type userKey string
+
+const userCtx userKey = "user"
+
 // UserPayload contains the fields accepted by the legacy user creation endpoint.
 type UserPayload struct {
 	UserName string `json:"username"`
