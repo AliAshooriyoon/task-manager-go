@@ -48,11 +48,11 @@ func (app *application) createTaskHandler(w http.ResponseWriter, r *http.Request
 		app.internalServerError(w, r, fmt.Errorf("%s", "invalid task input"))
 		return
 	}
+	user, _ := r.Context().Value(userCtx).(*store.User)
 	task := store.Task{
 		Title:       taskPayload.Title,
 		Description: taskPayload.Description,
-		// TODO: change it after auth
-		UserID: 1,
+		UserID:      int(user.ID),
 	}
 	if err := app.cfg.store.Tasks.Create(r.Context(), &task); err != nil {
 		app.internalServerError(w, r, err)
@@ -118,8 +118,8 @@ func (app *application) updateTaskHandler(w http.ResponseWriter, r *http.Request
 		app.internalServerError(w, r, fmt.Errorf("%s", "invalid task input"))
 		return
 	}
-	// TODO: update it
-	task := store.Task{ID: taskID, UserID: 1}
+	user, _ := r.Context().Value(userCtx).(*store.User)
+	task := store.Task{ID: taskID, UserID: int(user.ID)}
 	if taskPayload.Title != "" {
 		task.Title = taskPayload.Title
 	} else {

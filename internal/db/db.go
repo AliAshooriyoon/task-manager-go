@@ -12,7 +12,6 @@ import (
 	"project/internal/store"
 )
 
-// TODO: New Convert Db To Pgxpool
 func New(addr string) (*pgxpool.Pool, error) {
 	ctx := context.Background()
 	config, err := pgxpool.ParseConfig(addr)
