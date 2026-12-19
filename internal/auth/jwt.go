@@ -1,6 +1,10 @@
 package auth
 
-import "github.com/golang-jwt/jwt/v5"
+import (
+	"fmt"
+
+	"github.com/golang-jwt/jwt/v5"
+)
 
 type JWTAuthenticator struct {
 	secret string
@@ -22,5 +26,14 @@ func (p *JWTAuthenticator) GenerateToken(claims jwt.Claims) (*string, error) {
 }
 
 func (p *JWTAuthenticator) ValidateToken(token string) (*jwt.Token, error) {
-	return nil, nil
+	return jwt.Parse(token, func(t *jwt.Token) (any, error) {
+		if t.Method.Alg() != jwt.SigningMethodHS256.Alg() {
+			return nil, fmt.Errorf("invalid method")
+		}
+		return []byte(p.secret), nil
+	},
+	// jwt.WithExpirationRequired(),
+	// jwt.WithAudience(p.aud),
+	// jwt.WithIssuer(p.iss),
+	)
 }
