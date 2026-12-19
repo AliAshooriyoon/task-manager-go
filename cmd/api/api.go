@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"project/docs"
+	"project/internal/auth"
 	"project/internal/mailer"
 	"project/internal/store"
 
@@ -15,7 +16,8 @@ import (
 )
 
 type application struct {
-	cfg config
+	cfg           config
+	authenticator auth.Authenticator
 }
 
 type config struct {
@@ -32,6 +34,13 @@ type config struct {
 }
 type authCfg struct {
 	basic basicCfg
+	token tokenCfg
+}
+type tokenCfg struct {
+	secret string
+	aud    string
+	iss    string
+	exp    time.Duration
 }
 type basicCfg struct {
 	username string
@@ -76,6 +85,7 @@ func (app *application) mount() *chi.Mux {
 		})
 		r.Route("/authentication", func(r chi.Router) {
 			r.Post("/user", app.registerUser)
+			r.Post("/token", app.createTokenHandler)
 		})
 		r.Route("/users", func(r chi.Router) {
 			r.Put("/activate/{token}", app.activateUserHandler)
