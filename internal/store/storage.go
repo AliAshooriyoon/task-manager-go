@@ -26,6 +26,7 @@ type userInterface interface {
 	Active(ctx context.Context, token string) error
 	Delete(ctx context.Context, userID int) error
 	GetByEmail(ctx context.Context, email string) (*User, error)
+	GetByID(ctx context.Context, userID int64) (*User, error)
 }
 
 func withTx(pool *pgxpool.Pool, ctx context.Context, fn func(tx pgx.Tx) error) error {
