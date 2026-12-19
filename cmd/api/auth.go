@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"project/internal/mailer"
 	"project/internal/store"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
@@ -85,5 +87,56 @@ func (app *application) registerUser(w http.ResponseWriter, r *http.Request) {
 			"data":    UserWithToken{&user, plainToken},
 		}); err != nil {
 		app.internalServerError(w, r, err)
+	}
+}
+
+type CreateTokenPayload struct {
+	Username string `json:"username" validate:"required,email,max=255"`
+	Password string `json:"password" validate:"required,min=3,max=72"`
+}
+
+// createTokenHandler godoc
+//
+//	@Summary		Creates a token
+//	@Description	Creates a token for a user
+//	@Tags			authentication
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		CreateTokenPayload	true	"User credentials"
+//	@Success		200		{string}	string				"Token"
+//	@Failure		400		{object}	error
+//	@Failure		401		{object}	error
+//	@Failure		500		{object}	error
+//	@Router			/authentication/token [post]
+func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Request) {
+	var createTokenPayload CreateTokenPayload
+	if err := json.NewDecoder(r.Body).Decode(&createTokenPayload); err != nil {
+		app.badRequestError(w, r, err)
+		return
+	}
+	if err := Validate.Struct(createTokenPayload); err != nil {
+		app.badRequestError(w, r, err)
+		return
+	}
+	user, err := app.cfg.store.Users.GetByEmail(r.Context(), createTokenPayload.Username)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	claims := jwt.MapClaims{
+		"sub": user.ID,
+		"exp": time.Now().Add(app.cfg.auth.token.exp).Unix(),
+		"iat": time.Now().Unix(),
+		"nbf": time.Now().Unix(),
+		"iss": app.cfg.auth.token.iss,
+	}
+	token, err := app.authenticator.GenerateToken(claims)
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+	if err := app.newResponse(w, http.StatusCreated, *token); err != nil {
+		app.internalServerError(w, r, err)
+		return
 	}
 }
