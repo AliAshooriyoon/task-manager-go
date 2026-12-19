@@ -395,18 +395,18 @@ const docTemplate = `{
         "main.CreateTokenPayload": {
             "type": "object",
             "required": [
-                "password",
-                "username"
+                "email",
+                "password"
             ],
             "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255
+                },
                 "password": {
                     "type": "string",
                     "maxLength": 72,
                     "minLength": 3
-                },
-                "username": {
-                    "type": "string",
-                    "maxLength": 255
                 }
             }
         },
