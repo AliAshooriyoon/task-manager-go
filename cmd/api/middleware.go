@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"project/internal/store"
+
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -74,4 +76,33 @@ func (app *application) basichAuth() func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func (app *application) checkTaskOwnership(requiredRolle string, next http.HandlerFunc) http.HandlerFunc {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, _ := r.Context().Value(userCtx).(*store.User)
+		task := r.Context().Value("task").(*store.Task)
+		if user.ID == int64(task.UserID) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		allowed, err := app.checkRollPrecedence(r.Context(), user, requiredRolle)
+		if err != nil {
+			app.internalServerError(w, r, err)
+			return
+		}
+		if !allowed {
+			app.forbiddenError(w, r, fmt.Errorf("not allowed role!"))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (app *application) checkRollPrecedence(ctx context.Context, user *store.User, requiredRole string) (bool, error) {
+	role, err := app.cfg.store.Roles.GetByName(ctx, requiredRole)
+	if err != nil {
+		return false, err
+	}
+	return role.ID <= user.Role.Level, nil
 }
