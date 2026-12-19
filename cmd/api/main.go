@@ -4,6 +4,7 @@ import (
 	"os"
 	"time"
 
+	"project/internal/auth"
 	"project/internal/db"
 	"project/internal/mailer"
 
@@ -42,6 +43,10 @@ func main() {
 	frontEndURL := os.Getenv("FRONTEND_URL")
 	basicUser := os.Getenv("BASIC_AUTH_USER")
 	basicPass := os.Getenv("BASIC_AUTH_PASS")
+	tokenSecret := os.Getenv("TOKEN_SECRET")
+	tokenIssu := "TASK MANAGER GO"
+	tokenAud := ""
+	tokenExp := time.Hour * 24 * 3
 	dataBase, err := db.New(dbConn)
 	if err != nil {
 		logger.Fatal(err)
@@ -69,11 +74,18 @@ func main() {
 					username: basicUser,
 					password: basicPass,
 				},
+				token: tokenCfg{
+					secret: tokenSecret,
+					iss:    tokenIssu,
+					aud:    tokenAud,
+					exp:    tokenExp,
+				},
 			},
 		},
 	}
 	mailer := mailer.NewSendGrid(app.cfg.mail.sendGrid.apiKey, app.cfg.mail.sendGrid.fromEmail)
-
+	JwtAuthenticator := auth.NewJWTAuthenticator(app.cfg.auth.token.secret, app.cfg.auth.token.aud, app.cfg.auth.token.iss)
+	app.authenticator = JwtAuthenticator
 	app.cfg.mailer = mailer
 	app.run(app.mount())
 }
