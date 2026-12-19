@@ -103,6 +103,20 @@ func (u UserDB) Delete(ctx context.Context, userID int) error {
 	})
 }
 
+func (u UserDB) GetByEmail(ctx context.Context, email string) (*User, error) {
+	var user User
+	sql := `SELECT id,username,email,password,created_at FROM users WHERE email=$1 AND is_active = true`
+	if err := u.Pool.QueryRow(ctx, sql, email).Scan(
+		&user.ID,
+		&user.UserName,
+		&user.Email,
+		&user.Password.hash,
+		&user.CreatedAt); err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
 func (u *UserDB) deleteUserInvitation(ctx context.Context, tx pgx.Tx, userID int) error {
 	sql := `DELETE FROM user_invitations WHERE user_id=$1`
 	_, err := tx.Exec(ctx, sql, userID)

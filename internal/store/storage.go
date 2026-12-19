@@ -25,6 +25,7 @@ type userInterface interface {
 	CreateAndInvite(ctx context.Context, user *User, token []byte, invitationExp time.Duration) error
 	Active(ctx context.Context, token string) error
 	Delete(ctx context.Context, userID int) error
+	GetByEmail(ctx context.Context, email string) (*User, error)
 }
 
 func withTx(pool *pgxpool.Pool, ctx context.Context, fn func(tx pgx.Tx) error) error {
