@@ -91,7 +91,7 @@ func (app *application) registerUser(w http.ResponseWriter, r *http.Request) {
 }
 
 type CreateTokenPayload struct {
-	Username string `json:"username" validate:"required,email,max=255"`
+	Email    string `json:"email" validate:"required,email,max=255"`
 	Password string `json:"password" validate:"required,min=3,max=72"`
 }
 
@@ -118,7 +118,7 @@ func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Reques
 		app.badRequestError(w, r, err)
 		return
 	}
-	user, err := app.cfg.store.Users.GetByEmail(r.Context(), createTokenPayload.Username)
+	user, err := app.cfg.store.Users.GetByEmail(r.Context(), createTokenPayload.Email)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return
@@ -135,7 +135,7 @@ func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Reques
 		app.internalServerError(w, r, err)
 		return
 	}
-	if err := app.newResponse(w, http.StatusCreated, *token); err != nil {
+	if err := app.newResponse(w, http.StatusCreated, map[string]string{"data": *token}); err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}
