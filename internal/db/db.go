@@ -42,5 +42,6 @@ func NewDB(db *pgxpool.Pool) *store.Storage {
 	return &store.Storage{
 		Tasks: store.TaskDB{db},
 		Users: store.UserDB{db},
+		Roles: store.RoleDB{db},
 	}
 }

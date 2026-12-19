@@ -11,8 +11,11 @@ import (
 type Storage struct {
 	Tasks taskInterface
 	Users userInterface
+	Roles RolesInterface
 }
-
+type RolesInterface interface {
+	GetByName(context.Context, string) (*Role, error)
+}
 type taskInterface interface {
 	Create(context.Context, *Task) error
 	GETBeyID(ctx context.Context, id int) (*Task, error)

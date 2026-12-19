@@ -18,6 +18,8 @@ type User struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	IsActive  bool      `json:"is_active"`
+	RoleID    int       `json:"role_id"`
+	Role      Role      `json:"role"`
 }
 
 type password struct {
@@ -40,8 +42,8 @@ type UserDB struct {
 }
 
 func (u UserDB) Create(ctx context.Context, tx pgx.Tx, user *User) error {
-	sql := `INSERT INTO users (username,password,email) VALUES ($1,$2,$3) RETURNING id`
-	err := tx.QueryRow(ctx, sql, user.UserName, user.Password.hash, user.Email).Scan(&user.ID)
+	sql := `INSERT INTO users (username,password,email,role_id) VALUES ($1,$2,$3,$4) RETURNING id`
+	err := tx.QueryRow(ctx, sql, user.UserName, user.Password.hash, user.Email, user.RoleID).Scan(&user.ID)
 	if err != nil {
 		return err
 	}
@@ -119,13 +121,25 @@ func (u UserDB) GetByEmail(ctx context.Context, email string) (*User, error) {
 
 func (u UserDB) GetByID(ctx context.Context, userID int64) (*User, error) {
 	var user User
-	sql := `SELECT id,username,email,created_at,updated_at FROM users WHERE id=$1 AND is_active=true`
+	sql := `SELECT users.id,
+	username,
+	email,
+	created_at,
+	updated_at,
+	roles.*
+	FROM users 
+	JOIN roles ON (users.role_id=roles.id)
+	WHERE users.id=$1 AND is_active=true`
 	if err := u.Pool.QueryRow(ctx, sql, userID).Scan(
 		&user.ID,
 		&user.UserName,
 		&user.Email,
 		&user.CreatedAt,
-		&user.UpdatedAt); err != nil {
+		&user.UpdatedAt,
+		&user.Role.ID,
+		&user.Role.Name,
+		&user.Role.Level,
+		&user.Role.Description); err != nil {
 		return nil, err
 	}
 	return &user, nil
